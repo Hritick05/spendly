@@ -2,6 +2,107 @@
 
 {% block title %}Spendly — Track Every Rupee{% endblock %}
 
+{% block head %}
+<style>
+    .btn-video {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: transparent;
+        color: var(--ink-soft);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.7rem 0.5rem;
+        border: none;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .btn-video:hover { color: var(--accent); }
+
+    .btn-video .play-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        background: var(--accent-light);
+        color: var(--accent);
+        font-size: 0.6rem;
+        padding-left: 2px;
+    }
+
+    /* ---- Modal ---- */
+
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(15, 15, 15, 0.72);
+        padding: 2rem;
+        /* centres the dialog; also the click target for closing */
+        place-items: center;
+    }
+
+    .modal-overlay.is-open { display: grid; }
+
+    .modal-dialog {
+        position: relative;
+        width: 100%;
+        max-width: 880px;
+        background: var(--ink);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-video {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+    }
+
+    .modal-video iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+
+    .modal-close {
+        position: absolute;
+        top: -2.75rem;
+        right: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-sm);
+        color: var(--paper);
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        opacity: 0.7;
+    }
+
+    .modal-close:hover { opacity: 1; }
+
+    @media (max-width: 600px) {
+        .modal-overlay { padding: 1rem; }
+        .modal-close { top: -2.5rem; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 
 <section class="hero">
@@ -19,6 +120,10 @@
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="btn-primary">Start tracking free</a>
             <a href="{{ url_for('login') }}" class="btn-ghost">Sign in</a>
+            <button type="button" class="btn-video" id="video-open" aria-haspopup="dialog">
+                <span class="play-icon" aria-hidden="true">▶</span>
+                See how it works
+            </button>
         </div>
     </div>
     <div class="hero-visual">
@@ -89,4 +194,65 @@
     </div>
 </section>
 
+<div class="modal-overlay" id="video-modal" role="dialog" aria-modal="true" aria-label="See how Spendly works">
+    <div class="modal-dialog">
+        <button type="button" class="modal-close" id="video-close" aria-label="Close video">&times;</button>
+        <div class="modal-video">
+            <!-- Placeholder video — swap the embed URL below for the real one. -->
+            <iframe
+                id="video-frame"
+                data-src="httpss:"
+                src=""
+                title="See how Spendly works"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var openBtn  = document.getElementById('video-open');
+    var closeBtn = document.getElementById('video-close');
+    var overlay  = document.getElementById('video-modal');
+    var frame    = document.getElementById('video-frame');
+
+    function openModal() {
+        // Assigning src on open (rather than on page load) means the video only
+        // starts loading when asked for, and autoplay fires at the right moment.
+        frame.src = frame.dataset.src;
+        overlay.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
+    }
+
+    function closeModal() {
+        overlay.classList.remove('is-open');
+        // Clearing src tears down the player entirely — hiding the overlay alone
+        // would leave the video playing behind it.
+        frame.src = '';
+        document.body.style.overflow = '';
+        openBtn.focus();
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+
+    // Clicks on the overlay itself close; clicks inside the dialog do not.
+    overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && overlay.classList.contains('is-open')) {
+            closeModal();
+        }
+    });
+}());
+</script>
 {% endblock %}
